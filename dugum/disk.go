@@ -40,10 +40,12 @@ package dugum
 // hash/crc32, sync. Hazır veritabanı kütüphanesi kullanılamaz.
 
 import (
+	"bufio"           // NewReader
 	"encoding/binary" // LittleEndian
 	"errors"          // New, Join
 	"fmt"             // Errorf
 	"hash/crc32"      // ChecksumIEEE
+	"io"              // ReadFull, NewSectionReader
 	"os"              // OpenFile, MkdirAll
 	"path/filepath"   // Join
 	"sync"            // RWMutex
@@ -103,7 +105,10 @@ func AcDiskDepo(klasor string) (*DiskDepo, error) {
 		return nil, err
 	}
 
-	// TODO (7. adım): kurtarma
+	if err := d.kurtar(); err != nil {
+		d.Kapat()
+		return nil, err
+	}
 
 	return d, nil
 }
@@ -235,4 +240,118 @@ func (d *DiskDepo) Kapat() error {
 	defer d.mu.Unlock()
 	// TODO (Üye 2): munmap
 	return errors.Join(d.metinDosya.Close(), d.vektorDosya.Close())
+}
+
+// metinYeri, bir kaydın metin.dat içindeki yeridir: [bas, son)
+type metinYeri struct {
+	id       uint64
+	bas, son int64
+}
+
+// metinTara, metin.dat'ı baştan okur ve sağlam kayıtların yerlerini döndürür.
+// Yarım ya da bozuk bir kayda rastlarsa orada durur ve bozukVar=true döner.
+func metinTara(f *os.File) (yerler []metinYeri, bozukVar bool, err error) {
+	bilgi, err := f.Stat()
+	if err != nil {
+		return nil, false, err
+	}
+	boy := bilgi.Size()
+	r := bufio.NewReader(io.NewSectionReader(f, 0, boy))
+	baslik := make([]byte, baslikBoy)
+
+	var ofset int64
+	for ofset < boy {
+		// Başlık tam mı?
+		if boy-ofset < baslikBoy {
+			return yerler, true, nil
+		}
+		if _, err := io.ReadFull(r, baslik); err != nil {
+			return nil, false, err
+		}
+		id := binary.LittleEndian.Uint64(baslik[0:])
+		uzunluk := int64(binary.LittleEndian.Uint32(baslik[8:]))
+		crc := binary.LittleEndian.Uint32(baslik[12:])
+
+		// Uzunluk geçerli mi, metnin tamamı dosyada mı?
+		son := ofset + baslikBoy + uzunluk
+		if uzunluk == 0 || uzunluk > enUzunMetin || son > boy {
+			return yerler, true, nil
+		}
+		metin := make([]byte, uzunluk)
+		if _, err := io.ReadFull(r, metin); err != nil {
+			return nil, false, err
+		}
+		if crc32.ChecksumIEEE(metin) != crc {
+			return yerler, true, nil
+		}
+
+		yerler = append(yerler, metinYeri{id: id, bas: ofset, son: son})
+		ofset = son
+	}
+	return yerler, false, nil
+}
+
+// kurtar, iki dosyayı uzlaştırır ve haritayı kurar. Yalnızca açılışta çağrılır.
+func (d *DiskDepo) kurtar() error {
+	// 1. metin.dat'ı tara
+	yerler, bozukVar, err := metinTara(d.metinDosya)
+	if err != nil {
+		return err
+	}
+
+	// 2. vektor.dat'ta kaç TAM kayıt var? (sondaki yarım kayıt sayılmaz)
+	bilgi, err := d.vektorDosya.Stat()
+	if err != nil {
+		return err
+	}
+	tam := int(bilgi.Size() / vektorKayitBoy)
+
+	// 3. Normal bir çökmede metin, vektörden en fazla 1 kayıt ileridedir.
+	metinSayisi := len(yerler)
+	if bozukVar {
+		metinSayisi++
+	}
+	if len(yerler) < tam || metinSayisi > tam+1 {
+		return fmt.Errorf("%s bozuk: metin.dat'ta %d sağlam kayıt, vektor.dat'ta %d kayıt var",
+			d.klasor, len(yerler), tam)
+	}
+
+	// 4. İki dosyada id'ler aynı sırada mı? Haritayı kur.
+	idBayt := make([]byte, 8)
+	for i := 0; i < tam; i++ {
+		if _, err := d.vektorDosya.ReadAt(idBayt, int64(i)*vektorKayitBoy); err != nil {
+			return err
+		}
+		id := binary.LittleEndian.Uint64(idBayt)
+		if id != yerler[i].id {
+			return fmt.Errorf("%s bozuk: %d. kayıtta id'ler farklı (%d, %d)", d.klasor, i, yerler[i].id, id)
+		}
+		if _, var_ := d.ofsetler[id]; var_ {
+			return fmt.Errorf("%s bozuk: id %d iki kez yazılmış", d.klasor, id)
+		}
+		d.ofsetler[id] = yerler[i].bas
+		d.metinSon = yerler[i].son
+	}
+	d.vektorSon = int64(tam) * vektorKayitBoy
+
+	// 5. Onaylanmamış artıkları kes
+	if err := kesVeSync(d.metinDosya, d.metinSon); err != nil {
+		return err
+	}
+	return kesVeSync(d.vektorDosya, d.vektorSon)
+}
+
+// kesVeSync, dosya boy'dan uzunsa fazlasını keser ve diske inmesini bekler.
+func kesVeSync(f *os.File, boy int64) error {
+	bilgi, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if bilgi.Size() == boy {
+		return nil
+	}
+	if err := f.Truncate(boy); err != nil {
+		return err
+	}
+	return f.Sync()
 }
