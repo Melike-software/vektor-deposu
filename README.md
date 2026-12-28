@@ -287,3 +287,53 @@ protoc --go_out=. --go_opt=module=vektordeposu --go-grpc_out=. --go-grpc_opt=mod
 ```
 
 Değişikliğin gerekçesi README'nize yazılmalıdır.
+
+## Görev A: Diske yazma ve kurtarma (Üye Rukiye Sıla Aslan)
+
+**Kod:** `dugum/disk.go` · **Testler:** `dugum/disk_test.go`, `dugum/kurtarma_test.go`, `scripts/t3-dugum.sh`
+
+### Tasarım kararları
+
+- **Yazma sırası:** `metin.dat` → fsync → `vektor.dat` → fsync → onay. Kayıt, id → ofset
+  haritasına en son eklenir; yarım kalan kayıt görünmez.
+- **Idempotent:** Aynı id tekrar gelirse diske yazılmadan başarılı dönülür.
+- **Kilit:** Tek bir `RWMutex` vardır. `Kaydet` yazma, `Getir` okuma kilidi alır.
+- **Yazma hatası:** write ya da fsync hata verirse düğüm yeni kayıt kabul etmez; dosyalar
+  yeniden açılışta kurtarılır.
+
+### Çökmeden sonra iki dosyanın uzlaştırılması
+
+Metin vektörden önce yazıldığı için normal bir çökmede `metin.dat` en fazla 1 kayıt ileridedir.
+
+| Açılıştaki durum | Yapılan |
+|---|---|
+| Kayıt sayıları eşit | Aynen açılır |
+| Metin 1 kayıt fazla (tam, yarım ya da CRC'si bozuk) | Onaylanmamıştır, `ftruncate` ile kesilir |
+| Vektörün sonu yarım | Yarım kısım ve metni kesilir |
+| Diğer farklar | Onaylı veri bozulmuştur; kesilmez, düğüm hata verip açılmaz |
+
+**Sınır:** Dosya biçiminde vektör için CRC yoktur; vektör içindeki bir bozulma fark edilemez.
+
+### T3 (düğüm tarafı)
+
+`bash scripts/t3-dugum.sh`: yük sürerken rastgele bir düğüm `kill -9` ile öldürülüp yeniden başlatılır.
+
+    kill -9: vektor-deposu-dugum-4
+    gönderilen: 3000   OK: 2951   OK almayan: 49
+    T3 (düğüm tarafı): GECTI
+
+### M2: fsync'in maliyeti
+
+**Komut:** `yuk ekle -n 5000 -es 8` (5 düğüm, `DEPO=disk`, `sahte-embedder`, `YERLESIM=basit`, tek kopya)
+**Makine:** Intel Core i5-12450H, Samsung NVMe SSD, Windows 11 + WSL2, Docker Desktop 29.10.2 (12 CPU, ~7,6 GB bellek)
+
+| | 1. tur | 2. tur | 3. tur | Ortalama | Ort. gecikme |
+|---|---|---|---|---|---|
+| fsync açık (ADD/sn) | 87,9 | 103,2 | 88,3 | **93,1** | 86,2 ms |
+| fsync kapalı (ADD/sn) | 5958,4 | 6147,3 | 5138,9 | **5748,2** | 1,4 ms |
+
+**Yorum:** fsync yazmayı yaklaşık 62 kat yavaşlatmaktadır. fsync yokken `write` veriyi sayfa
+önbelleğine bırakıp döner; fsync varken her kayıt diske inmeyi iki kez bekler. Ayrıca beş düğüm
+aynı fiziksel diski paylaşmaktadır. fsync'siz sürüm kabul edilemez: elektrik kesilirse ya da
+işletim sistemi çökerse OK verilmiş kayıtlar kaybolabilir. `kill -9` testi bunu göstermez,
+çünkü process ölse de çekirdeğin önbelleği yaşar.
