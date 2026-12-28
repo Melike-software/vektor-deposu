@@ -1,0 +1,7 @@
+1000000 kayıt | ASK 10 | tek disk düğümü | aynı 10 sonuç doğrulandı.
+mmap sicak (3 tekrar): ASK 293.63 ms | Ara 292.88 ms | minor 0.0 | major 0.0
+Sıcak mmap ASK 10 < 2 sn olan tekrar: 3/3
+mmap soguk (3 tekrar): ASK 600.54 ms | Ara 599.68 ms | minor 1143.7 | major 1.0
+read sicak (3 tekrar): ASK 457.43 ms | Ara 456.63 ms | minor 0.3 | major 0.0
+read soguk (3 tekrar): ASK 660.21 ms | Ara 659.36 ms | minor 0.3 | major 0.0
+Not: ASK TCP istemci süresi; page fault sayıları yalnız düğümün Ara çağrısı için getrusage farkıdır.
