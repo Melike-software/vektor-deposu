@@ -314,6 +314,18 @@ Metin vektörden önce yazıldığı için normal bir çökmede `metin.dat` en f
 
 **Sınır:** Dosya biçiminde vektör için CRC yoktur; vektör içindeki bir bozulma fark edilemez.
 
+### Bir Kaydet'in sistem çağrıları
+
+`strace -f -y -e trace=write,fsync` ile `TestKaydet` izlenmiştir (yollar ve veri kısaltılmıştır):
+
+    write(4<.../metin.dat>, "\17\0\0\0\0\0\0\0\33\0\0\0\275\200)\265Prenses beyaz bi"..., 43) = 43
+    fsync(4<.../metin.dat>) = 0
+    write(7<.../vektor.dat>, "\17\0\0\0\0\0\0\0\7\7\7\7"..., 1544) = 1544
+    fsync(7<.../vektor.dat>) = 0
+
+Test aynı kaydı iki kez göndermektedir. Yalnızca bir kez yazılması, tekrar gelen id'nin diske
+yazılmadığını (idempotent) göstermektedir.
+
 ### T3 (düğüm tarafı)
 
 `bash scripts/t3-dugum.sh`: yük sürerken rastgele bir düğüm `kill -9` ile öldürülüp yeniden başlatılır.
