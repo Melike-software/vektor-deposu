@@ -3,8 +3,10 @@ package koordinator
 import (
 	"context" // Context
 	"errors"  // New
-
+    "sync"
+	"time"
 	"vektordeposu/vektor" // Sonuc
+	"vektordeposu/kumepb"
 )
 
 // Yerlesim, kayıtların hangi düğümlerde saklanacağına karar veren ve kayıtları
@@ -41,6 +43,8 @@ var (
 
 const shardSayisi = 64
 
+// ShardYerlesim, vektörleri ID numaralarına göre parçalara ayırır.
+// Belirlenen kopya sayısı kadar depolama düğümüne dağıtır.
 type ShardYerlesim struct {
 	kume    *Kume
 	kopya   int      // R
@@ -51,7 +55,7 @@ type ShardYerlesim struct {
 	beklemede map[uint64]bool // eşzamanlı aynı id Ekle koruması
 }
 
-// YeniShardYerlesim, katalogu diskten yükleyip yerleşimi hazırlamaktadır.
+// YeniShardYerlesim, verilen düğüm havuzu ve kopya sayısıyla yeni bir parçalı yerleşim yöneticisi oluşturur.
 func YeniShardYerlesim(kume *Kume, kopya int, veri string) (*ShardYerlesim, error) {
 	if kopya <= 0 {
 		kopya = 1
@@ -82,7 +86,7 @@ func (y *ShardYerlesim) adayDugumler(id uint64) []Uye {
 	}
 	return sirali
 }
-
+// Ekle, vektörü ilgili parçanın sorumlu olduğu canlı düğümlere kopya sayısı kadar paralel olarak yazar.
 func (y *ShardYerlesim) Ekle(ctx context.Context, id uint64, metin string, v []byte) error {
 	// Eşzamanlı aynı id ve mevcut kayıt kontrolü
 	y.mu.Lock()
@@ -161,7 +165,7 @@ func (y *ShardYerlesim) Ekle(ctx context.Context, id uint64, metin string, v []b
 	// Kalıcı kataloga yazma ve fsync işi Üye 4'ün Katalog.Ekle metodunda
 	return y.katalog.Ekle(id, basarili)
 }
-
+// Getir, verilen ID'ye sahip kaydı sorumlu canlı düğümlerden arayarak döner.
 func (y *ShardYerlesim) Getir(ctx context.Context, id uint64) (string, error) {
 	dugumler, varMi := y.katalog.Getir(id)
 	if !varMi || len(dugumler) == 0 {
@@ -194,7 +198,8 @@ func (y *ShardYerlesim) Getir(ctx context.Context, id uint64) (string, error) {
 
 	return "", ErrErisilemez
 }
-
+// Sor, sorguyu tüm canlı düğümlere paralel gönderir, aynı ID'li kopya sonuçları tekilleştirir
+// En yakın k sonucu döner.
 func (y *ShardYerlesim) Sor(ctx context.Context, v []byte, k int) ([]vektor.Sonuc, int, int, error) {
 	canli := y.kume.CanliUyeler()
 	sorgulanan := len(canli)
@@ -259,7 +264,7 @@ func (y *ShardYerlesim) Sor(ctx context.Context, v []byte, k int) ([]vektor.Sonu
 
 	return vektor.EnIyiK(tumSonuclar, k), cevapVeren, sorgulanan, nil
 }
-
+// Toplam, kümedeki düğümlerde tutulan tekil vektör sayısını hesaplar.
 func (y *ShardYerlesim) Toplam() int {
 	return y.katalog.Toplam()
 }
