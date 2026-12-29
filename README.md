@@ -297,7 +297,10 @@ Değişikliğin gerekçesi README'nize yazılmalıdır.
 - **Yazma sırası:** `metin.dat` → fsync → `vektor.dat` → fsync → onay. Kayıt, id → ofset
   haritasına en son eklenir; yarım kalan kayıt görünmez.
 - **Idempotent:** Aynı id tekrar gelirse diske yazılmadan başarılı dönülür.
-- **Kilit:** Tek bir `RWMutex` vardır. `Kaydet` yazma, `Getir` okuma kilidi alır.
+- **Kilitler:** İki `RWMutex` kullanılır. `mu`, dosyaları, kayıt konumlarını ve
+  yazımı tamamlanmış kayıtların sınırlarını korur. `eslemeMu`, aramalar sürerken
+  kullanılan bellek eşlemesinin kaldırılmasını önler. İki kilit birlikte
+  gerektiğinde önce `eslemeMu`, sonra `mu` alınır.
 - **Yazma hatası:** write ya da fsync hata verirse düğüm yeni kayıt kabul etmez; dosyalar
   yeniden açılışta kurtarılır.
 
