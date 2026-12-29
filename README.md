@@ -297,7 +297,10 @@ Değişikliğin gerekçesi README'nize yazılmalıdır.
 - **Yazma sırası:** `metin.dat` → fsync → `vektor.dat` → fsync → onay. Kayıt, id → ofset
   haritasına en son eklenir; yarım kalan kayıt görünmez.
 - **Idempotent:** Aynı id tekrar gelirse diske yazılmadan başarılı dönülür.
-- **Kilit:** Tek bir `RWMutex` vardır. `Kaydet` yazma, `Getir` okuma kilidi alır.
+- **Kilitler:** İki `RWMutex` kullanılır. `mu`, dosyaları, kayıt konumlarını ve
+  yazımı tamamlanmış kayıtların sınırlarını korur. `eslemeMu`, aramalar sürerken
+  kullanılan bellek eşlemesinin kaldırılmasını önler. İki kilit birlikte
+  gerektiğinde önce `eslemeMu`, sonra `mu` alınır.
 - **Yazma hatası:** write ya da fsync hata verirse düğüm yeni kayıt kabul etmez; dosyalar
   yeniden açılışta kurtarılır.
 
@@ -349,3 +352,81 @@ yazılmadığını (idempotent) göstermektedir.
 aynı fiziksel diski paylaşmaktadır. fsync'siz sürüm kabul edilemez: elektrik kesilirse ya da
 işletim sistemi çökerse OK verilmiş kayıtlar kaybolabilir. `kill -9` testi bunu göstermez,
 çünkü process ölse de çekirdeğin önbelleği yaşar.
+
+## Üye 2 — Diskte vektör araması, T5 ve M1
+
+**Sorumlu:** Melike Gök  
+**Kod:** `dugum/disk.go`, `dugum/disk_arama.go`  
+**Testler:** `dugum/disk_arama_test.go`, `dugum/disk_uye2_test.go`
+
+### Arama ve eşzamanlı kayıt
+
+Depo açılırken kurtarma tamamlandıktan sonra `vektor.dat` dosyasının
+sağlam kısmı salt okunur olarak `mmap` ile belleğe eşlenir. Boş dosya
+için eşleme yapılmaz. Her kayıt 8 bayt ID ve 384 adet float32 değerden
+oluşur; toplam uzunluğu 1544 bayttır.
+
+`Ara`, başlangıçta yazımı tamamlanmış kayıtların son konumunu alır.
+`Kaydet` yalnızca dosyanın sonuna eklediğinden, arama mevcut kayıtları
+tararken yeni kayıt yazılabilir. Arama başladıktan sonra tamamlanan
+kayıtlar bir sonraki sorguda görünür.
+
+Dosya büyümüşse ilk yeni arama daha büyük bir eşleme açar. Ayrı bir
+okuma-yazma kilidi (`eslemeMu`), devam eden aramalar bitmeden eski
+eşlemenin `munmap` ile kaldırılmasını önler. Depo kapanırken de önce
+aramaların bitmesi beklenir, ardından eşleme kaldırılır ve dosyalar kapatılır.
+
+Her vektörün sorguyla iç çarpımı hesaplanır. Adaylar bloklar hâlinde
+elenir; eşit skorda küçük ID önce gelir. Yalnızca ilk k sonucun metni
+diskten okunur. Böylece ASK 10 için bir milyon metin okumak gerekmez.
+
+### T5 ve M1 — Deney düzeni
+
+- İşlemci: 13th Gen Intel Core i7-13620H
+- Ortam: Ubuntu 24.04, WSL2, ext4, `/dev/sdd` sanal disk; Docker kullanılmadı.
+- Veri: 1.000.000 kayıt, tek disk düğümü, sahte embedder, ASK 10.
+- Yükleme: Ölçüm aracı geçici depoda veri dosyalarını toplu üretir.
+  Ölçüm derlemesinde basit yerleşimin kataloğu üretilen ID'lerle doldurulur.
+  Bu deney ADD dayanıklılığını veya kalıcı shard kataloğunu sınamaz.
+- Karşılaştırma: Geçici Go derlemelerinde aynı arama ve sıralama kodu
+  kullanılır. `read` sürümü her sorguda vektör dosyasını önceden ayrılmış
+  tampona bütünüyle okur. `mmap` sürümü eşlenmiş alanı tarar.
+- Her yöntem ve önbellek durumu için üç tekrar yapıldı. Sorgudan önce
+  vektör dosyasının bellekteki sayfa oranı soğukta %0, sıcakta %100
+  olarak doğrulandı. Bu kontrol WSL içindeki dosya önbelleğine aittir.
+- ASK süresi TCP istemcisinde sorgunun gönderilmesinden 10. sonucun
+  okunmasına kadar ölçüldü. Ara süresi ve `getrusage` ile alınan
+  minor/major page fault farkları yalnızca düğümdeki Ara çağrısına aittir.
+
+Proje kökünde çalıştırılan komutlar:
+
+`go test -race -count=1 -v ./dugum`
+
+`python3 scripts/uye2_olcum.py --n 1000000 --tekrar 3`
+
+### Ölçüm sonuçları
+
+| Yöntem | Önbellek | Ort. ASK (ms) | Ort. Ara (ms) | Ort. minor | Ort. major |
+|---|---|---:|---:|---:|---:|
+| mmap | Sıcak | 293,63 | 292,88 | 0,0 | 0,0 |
+| read | Sıcak | 457,43 | 456,63 | 0,3 | 0,0 |
+| mmap | Soğuk | 600,54 | 599,68 | 1.143,7 | 1,0 |
+| read | Soğuk | 660,21 | 659,36 | 0,3 | 0,0 |
+
+**T5:** Sıcak önbellekte mmap ile ASK 10 süreleri 295,70 ms, 300,17 ms
+ve 285,01 ms oldu. Üçü de 2.000 ms sınırının altında kaldı. İki yöntem
+de bütün turlarda aynı 10 sonucu aynı sırada döndürdü.
+
+**M1 yorumu:** Sıcak önbellekte mmap ile ortalama ASK süresi read'e
+göre %35,8 daha kısaydı. mmap, hazır sayfalara eşleme üzerinden erişirken
+read her sorguda dosyanın tamamını kullanıcı alanındaki tampona kopyaladı.
+Soğukta ortalama fark %9,0'a düştü. İlk soğuk turda read, diğer iki turda
+mmap daha hızlıydı; dolayısıyla soğukta her turda aynı yöntem kazanmadı.
+
+Soğuk mmap taramasında ortalama 1.143,7 minor ve 1 major fault görüldü.
+Bir page fault bir disk okumasına karşılık gelmez. Çekirdek bir erişimde
+birden fazla sayfayı önceden okuyabilir. read sürümünde diskten veri alınsa
+bile önceden ayrılmış tampona yapılan okuma, süreçte major fault oluşturmak
+zorunda değildir. Bu nedenle major=0, disk G/Ç yapılmadığını kanıtlamaz.
+
+[Ham ölçümler](olcumler/uye2/olcum.csv) · [Özet](olcumler/uye2/ozet.txt) · [İlk 10 sonuç](olcumler/uye2/ilk10.txt) · [Makine bilgileri](olcumler/uye2/ortam.txt)
