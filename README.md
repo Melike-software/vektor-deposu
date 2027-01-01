@@ -21,7 +21,7 @@ Kod sorumluluğu ile ölçümü çalıştıran kişi farklı olabilir. T1–T4 k
 <a id="kur"></a>
 ## Kurulum ve çalıştırma
 
-Docker Desktop veya Docker Engine ile Compose gerekir. Komutlar depo kökünde Bash ile çalıştırılır. Birleşik sürümde koordinatörün [kume.conf](kume.conf) dosyası `YERLESIM=shard` ve `KOPYA=2` kullanır. Depo türünü ayrıca seçmek gerekir: şablondaki `DEPO=bellek` seçeneği diske yazmaz.
+Docker Desktop veya Docker Engine ile Compose gerekir. Komutlar depo kökünde Bash ile çalıştırılır. Birleşik sürümde koordinatörün [kume.conf](kume.conf) dosyası `YERLESIM=shard` ve `KOPYA=2` kullanır. Depo türü `.env` dosyasında `DEPO=disk` olarak ayarlıdır; `DEPO=bellek` yalnızca karşılaştırma içindir ve diske yazmaz.
 
 **Diskli test kümesi.** Boş bir test ortamında koordinatörü önce başlatın. Her düğümün farklı bir adresle kaydolduğunu kontrol etmeden veri yüklemeyin.
 
@@ -219,6 +219,8 @@ Bu iki satır betiğin çıktısıdır. T2 karşılaştırması aynı kümedeki 
     kill -9: vektor-deposu-dugum-4
     gönderilen: 3000   OK: 2951   OK almayan: 49
     T3 (düğüm tarafı): GECTI
+
+Bu deney, birleştirmeden önce `YERLESIM=basit` ve tek kopya ile yapılmıştır.
 
 ### T4 ve M3 için ortak ortam
 
