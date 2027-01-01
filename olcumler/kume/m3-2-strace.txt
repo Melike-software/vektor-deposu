@@ -1,0 +1,37 @@
+% time     seconds  usecs/call     calls    errors syscall
+ 71.59    8.001389         595     13439       551 futex
+ 10.09    1.127868          45     24738           nanosleep
+  8.93    0.998441         125      7955           epoll_pwait
+  5.38    0.601206         300      2000           fsync
+  2.50    0.279096          53      5222           write
+  1.23    0.137309          21      6519      3213 read
+  0.17    0.019036           9      2005           pread64
+  0.06    0.006726          19       349           sched_yield
+  0.01    0.000690          23        30           mmap
+  0.01    0.000565          18        30           rt_sigprocmask
+  0.00    0.000546          28        19           prctl
+  0.00    0.000528          52        10           tgkill
+  0.00    0.000504          50        10           getpid
+  0.00    0.000463          46        10           mprotect
+  0.00    0.000451          32        14           madvise
+  0.00    0.000443          44        10           rt_sigreturn
+  0.00    0.000390          78         5           clone
+  0.00    0.000176          19         9           getsockopt
+  0.00    0.000163         163         1           restart_syscall
+  0.00    0.000151          18         8           setsockopt
+  0.00    0.000116         116         1         1 connect
+  0.00    0.000070          35         2           epoll_ctl
+  0.00    0.000066          13         5           set_robust_list
+  0.00    0.000048          24         2         1 accept4
+  0.00    0.000041           8         5           sched_getaffinity
+  0.00    0.000034          34         1           socket
+  0.00    0.000029           5         5           rseq
+  0.00    0.000023          11         2           getsockname
+  0.00    0.000023           2        10           sigaltstack
+  0.00    0.000021          10         2           munmap
+  0.00    0.000017          17         1           getpeername
+  0.00    0.000016          16         1           fstat
+  0.00    0.000002           0         5           gettid
+  0.00    0.000000           0         1           close
+  0.00    0.000000           0         1           openat
+100.00   11.176647         179     62427      3766 total

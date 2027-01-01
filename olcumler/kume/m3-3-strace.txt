@@ -1,0 +1,37 @@
+% time     seconds  usecs/call     calls    errors syscall
+ 71.46    7.667605         573     13380       560 futex
+ 10.08    1.081613          45     23821           nanosleep
+  8.88    0.952824         120      7911           epoll_pwait
+  5.44    0.583435         291      2000           fsync
+  2.64    0.282753          54      5220           write
+  1.22    0.130396          20      6518      3209 read
+  0.16    0.016670           8      2005           pread64
+  0.05    0.005184          22       228           sched_yield
+  0.02    0.002154          86        25           mmap
+  0.01    0.001182          65        18           tgkill
+  0.01    0.001159          22        52           madvise
+  0.01    0.000973          60        16           prctl
+  0.01    0.000859          47        18           getpid
+  0.01    0.000556          30        18           rt_sigreturn
+  0.00    0.000428          17        24           rt_sigprocmask
+  0.00    0.000351          87         4           clone
+  0.00    0.000237          29         8           mprotect
+  0.00    0.000125          15         8           sigaltstack
+  0.00    0.000121         121         1         1 connect
+  0.00    0.000114          12         9           getsockopt
+  0.00    0.000087          10         8           setsockopt
+  0.00    0.000076          15         5           sched_getaffinity
+  0.00    0.000065          65         1           socket
+  0.00    0.000064          32         2           epoll_ctl
+  0.00    0.000063          63         1           fstat
+  0.00    0.000052          13         4           gettid
+  0.00    0.000046          11         4           set_robust_list
+  0.00    0.000043          21         2           munmap
+  0.00    0.000034          34         1           restart_syscall
+  0.00    0.000034           8         4           rseq
+  0.00    0.000026          26         1           close
+  0.00    0.000022          22         1           openat
+  0.00    0.000017           8         2           getsockname
+  0.00    0.000016          16         1           getpeername
+  0.00    0.000013           6         2         1 accept4
+100.00   10.729397         174     61323      3771 total
