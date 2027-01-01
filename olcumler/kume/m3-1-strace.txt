@@ -1,0 +1,37 @@
+% time     seconds  usecs/call     calls    errors syscall
+ 71.64    7.640317         584     13073       541 futex
+ 10.09    1.076159          46     22976           nanosleep
+  8.91    0.950590         121      7855         1 epoll_pwait
+  5.39    0.574878         287      2000           fsync
+  2.43    0.258733          49      5220           write
+  1.23    0.131259          20      6511      3211 read
+  0.16    0.016884           8      2005           pread64
+  0.05    0.005552          19       284           sched_yield
+  0.01    0.001536         128        12           tgkill
+  0.01    0.001380          60        23           mmap
+  0.01    0.001058          88        12         1 rt_sigreturn
+  0.01    0.001019          72        14           prctl
+  0.01    0.000914         228         4           clone
+  0.01    0.000798          33        24           rt_sigprocmask
+  0.01    0.000724          90         8           mprotect
+  0.00    0.000514          42        12           getpid
+  0.00    0.000332         332         1           openat
+  0.00    0.000203         101         2           munmap
+  0.00    0.000203          22         9           getsockopt
+  0.00    0.000201          25         8           sigaltstack
+  0.00    0.000194         194         1           socket
+  0.00    0.000143          35         4           rseq
+  0.00    0.000115          14         8           setsockopt
+  0.00    0.000112          28         4           madvise
+  0.00    0.000099          99         1         1 connect
+  0.00    0.000099          24         4           set_robust_list
+  0.00    0.000086          21         4           gettid
+  0.00    0.000078          15         5           sched_getaffinity
+  0.00    0.000068          68         1           restart_syscall
+  0.00    0.000046          23         2           epoll_ctl
+  0.00    0.000027          27         1           close
+  0.00    0.000025          12         2         1 accept4
+  0.00    0.000022          22         1           getpeername
+  0.00    0.000017           8         2           getsockname
+  0.00    0.000000           0         1           fstat
+100.00   10.664385         177     60094      3756 total
