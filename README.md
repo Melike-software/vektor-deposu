@@ -184,7 +184,12 @@ Katalogdaki 10.000 farklı ID ile düğümlerdeki 20.000 fiziksel kaydı ayrı s
 | 5 | 3.907 | −93 | −%2,33 |
 | **Toplam** | **20.000** | **0** | |
 
-En büyük mutlak sapma %4,20'dir. Beş düğüm de sınırlar içindedir. Bu çalışmada STATS çıktısı kaydedildi; betik her bir ADD yanıtını ayrı bir sayaç olarak yazdırmadı. Yalnız T1'i ayrı, boş bir ortamda çalıştırıp her OK yanıtını denetlemek için `python3 scripts/teslim_kontrol.py t1` kullanılabilir.
+En büyük mutlak sapma %4,20'dir. Beş düğüm de sınırlar içindedir.
+
+**Bağımsız T1 doğrulaması:** `python3 scripts/teslim_kontrol.py t1` komutunu
+ayrı ve boş bir kümede çalıştırdık. 10.000 ADD isteğinin tamamı `OK` döndürdü.
+Yukarıdaki düğüm dağılımını bu çalıştırmada da elde ettik.
+[T1 test çıktısı](olcumler/kume/t1.txt)
 
 ### T2 ve T3 — Düğüm kaybı ve geri dönüşü
 
