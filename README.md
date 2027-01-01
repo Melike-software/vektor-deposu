@@ -189,11 +189,9 @@ diskten okunur. Böylece ASK 10 için bir milyon metin okumak gerekmez.
   tamamı doğru metinle okundu. 5001 numaralı yeni kayıt
   da başarıyla eklenip geri okundu.
 
-- **M3:** Tek düğüm üzerinde 1.000 kayıt ve 100 arama
-  işlemi için üç ölçüm gerçekleştirildi. Tur başına
-  ortalama 61.281,33 sistem çağrısı gözlemlendi.
-  Ayrıntılı sonuçlar M3 bölümünde verilmiştir.
-
+- **M3:** İki düğümlü kümede her turda 1.000 ADD ve 100 ASK 10
+  isteği gönderildi. Yalnızca 1. düğüm `strace -c -f` ile izlendi.
+  Üç turda bu düğümde ortalama 61.281,33 sistem çağrısı ölçüldü.
 **Deney notu:** T1–T4 küme testleri ve M3 ölçümleri
 Melike tarafından kendi bilgisayarında çalıştırılmıştır.
 
