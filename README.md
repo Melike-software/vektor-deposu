@@ -147,6 +147,59 @@ Her vektörün sorguyla iç çarpımı hesaplanır. Adaylar bloklar hâlinde
 elenir; eşit skorda küçük ID önce gelir. Yalnızca ilk k sonucun metni
 diskten okunur. Böylece ASK 10 için bir milyon metin okumak gerekmez.
 
+
+
+## Üye 3 — Dağıtım ve sorgu
+
+**Sorumlu:** Şeyma
+
+**Kod:** `koordinator/yerlesim.go`
+
+### Test sonuçları
+
+- **T1 — Yük dağılımı:** Beş düğüme 10.000 farklı kayıt
+  iki kopya olacak şekilde yüklendi. Tüm ADD istekleri OK
+  döndürdü. Toplam 20.000 kopya oluştu. Düğüm başına
+  beklenen kayıt sayısı 4.000 iken en büyük mutlak sapma
+  %4,20 olarak ölçüldü. Tüm düğümler izin verilen
+  ±%20 sınırında kaldı.
+
+- **T2 — Düğüm kaybı:** Bir düğüm kapatıldıktan sonra
+  10.000 GET ve 20 ASK sorgusu çalıştırıldı. Çökme testi
+  betiği başarılı sonuç verdi.
+
+## Üye 4 — Kalıcı katalog ve çökme testleri
+
+**Sorumlu:** Sude
+
+**Kod:** `koordinator/katalog.go`, `scripts/cokme-testi.sh`
+
+### Test ve ölçüm sonuçları
+
+- **T2:** Bir düğümün devre dışı kalması sonrasında
+  kayıtların erişilebilirliği ve sorgu sonuçları kontrol edildi.
+  Test geçti.
+
+- **T3:** Kayıt yükü devam ederken bir düğüm zorla
+  durduruldu ve yeniden başlatıldı. Çökme testi betiği
+  başarılı sonuç verdi.
+
+- **T4:** 5.000 kayıt eklendikten sonra koordinatör SIGKILL
+  ile durduruldu. Yeniden başlatıldığında 5.000 kaydın
+  tamamı doğru metinle okundu. 5001 numaralı yeni kayıt
+  da başarıyla eklenip geri okundu.
+
+- **M3:** Tek düğüm üzerinde 1.000 kayıt ve 100 arama
+  işlemi için üç ölçüm gerçekleştirildi. Tur başına
+  ortalama 61.281,33 sistem çağrısı gözlemlendi.
+  Ayrıntılı sonuçlar M3 bölümünde verilmiştir.
+
+**Deney notu:** T1–T4 küme testleri ve M3 ölçümleri
+Melike tarafından kendi bilgisayarında çalıştırılmıştır.
+
+
+
+
 <a id="test"></a>
 ## Test sonuçları
 
