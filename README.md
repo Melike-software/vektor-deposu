@@ -220,7 +220,7 @@ Bu iki satır betiğin çıktısıdır. T2 karşılaştırması aynı kümedeki 
     gönderilen: 3000   OK: 2951   OK almayan: 49
     T3 (düğüm tarafı): GECTI
 
-    Bu deney, birleştirmeden önce `YERLESIM=basit` ve tek kopya ile yapılmıştır.
+Bu deney, birleştirmeden önce `YERLESIM=basit` ve tek kopya ile yapılmıştır.
 
 ### T4 ve M3 için ortak ortam
 
