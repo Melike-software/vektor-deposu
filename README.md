@@ -192,26 +192,21 @@ Her kayıt `R=2` farklı düğümde tutulduğu için tek düğüm kaybında tüm
 
 **Kod:** `koordinator/katalog.go`, `scripts/cokme-testi.sh`
 
+### Tasarım kararları (`katalog.log`)
+
+- **Dosya biçimi:** `katalog.log` append-only binary formatta tasarlandı. Her kayıt `CRC32 (IEEE)` sağlama toplamı ve uzunluk bilgisiyle yazılır; ani kesintilerde (ör. `SIGKILL`) sonda yarım kalan kayıt açılışta ayırt edilir.
+- **Çökme sonrası kurtarma:** Koordinatör yeniden açıldığında `katalog.log` baştan okunur; bozuk son kayıt `ftruncate` ile temizlenir ve bellek içi katalog ile shard haritası sağlam kayıtlardan yeniden kurulur.
+- **Kalıcılık (`fsync`):** Her `ADD` işleminde `OK` yanıtı dönmeden önce kayıt diske yazılıp `fsync` çağrılır.
+- **Eşzamanlılık:** Aynı `id` için eşzamanlı gelen `ADD` isteklerinden yalnızca biri kabul edilir.
+
 ### Test ve ölçüm sonuçları
 
-- **T2:** Bir düğümün devre dışı kalması sonrasında
-  kayıtların erişilebilirliği ve sorgu sonuçları kontrol edildi.
-  Test geçti.
+- **T2:** Bir düğümün devre dışı kalması sonrasında kayıtların erişilebilirliği ve sorgu sonuçları kontrol edildi. Test geçti.
+- **T3:** Kayıt yükü devam ederken bir düğüm zorla durduruldu ve yeniden başlatıldı. Çökme testi betiği başarılı sonuç verdi.
+- **T4:** 5.000 kayıt eklendikten sonra koordinatör SIGKILL ile durduruldu. Yeniden başlatıldığında 5.000 kaydın tamamı doğru metinle okundu. 5001 numaralı yeni kayıt da başarıyla eklenip geri okundu.
+- **M3:** İki düğümlü kümede her turda 1.000 ADD ve 100 ASK 10 isteği gönderildi. Yalnızca 1. düğüm `strace -c -f` ile izlendi. Üç turda bu düğümde ortalama 61.281,33 sistem çağrısı ölçüldü.
 
-- **T3:** Kayıt yükü devam ederken bir düğüm zorla
-  durduruldu ve yeniden başlatıldı. Çökme testi betiği
-  başarılı sonuç verdi.
-
-- **T4:** 5.000 kayıt eklendikten sonra koordinatör SIGKILL
-  ile durduruldu. Yeniden başlatıldığında 5.000 kaydın
-  tamamı doğru metinle okundu. 5001 numaralı yeni kayıt
-  da başarıyla eklenip geri okundu.
-
-- **M3:** İki düğümlü kümede her turda 1.000 ADD ve 100 ASK 10
-  isteği gönderildi. Yalnızca 1. düğüm `strace -c -f` ile izlendi.
-  Üç turda bu düğümde ortalama 61.281,33 sistem çağrısı ölçüldü.
-**Deney notu:** T1–T4 küme testleri ve M3 ölçümleri
-Melike tarafından kendi bilgisayarında çalıştırılmıştır.
+**Deney notu:** T1–T4 küme testleri ve M3 ölçümleri Melike tarafından kendi bilgisayarında çalıştırılmıştır.
 
 
 
