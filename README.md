@@ -149,24 +149,42 @@ diskten okunur. Böylece ASK 10 için bir milyon metin okumak gerekmez.
 
 
 
-## Üye 3 — Dağıtım ve sorgu
+## üye 3 - Dağıtım, kopyalama ve sorgu (Şeyma GÜN)
 
-**Sorumlu:** Şeyma
+**Kod:** `koordinator/yerlesim.go` · **Ölçüm:** `olcumler/kume/t1.txt`
 
-**Kod:** `koordinator/yerlesim.go`
+### Tasarım kararları
 
-### Test sonuçları
+* Yazma akışı (`Ekle`): Canlı düğüm seç → `R=2` kopyaya paralel yaz → `R` onay gelirse kataloğa işle → `OK`. Katalog güncellemesi en son yapılır; `R` onaya ulaşamayan kayıt sistemde görünür olmaz.
+* Yedek deneme: Yazma sırasında bir düğüm hata verirse kalan canlı düğümlerden biri devreye alınır; `R` kopya tamamlanamazsa `YETERSIZ_KOPYA` dönülür.
+* Okuma akışı (`Getir`): Kaydı tutan canlı kopyalara sırayla sorulur; ilk düğüm yanıt vermezse veya hata dönerse otomatik olarak diğer kopyaya geçilir.
+* Sorgu akışı (`Sor`): Sorgu vektörü tüm canlı düğümlere `goroutine` ile paralel gönderilir. İki kopyadan dönen aynı `id` bir kez sayılır (tekilleştirilir) ve sonuçlar benzerlik skoruna göre birleştirilir.
+* Zaman aşımı:  Yanıt vermeyen bir düğümün isteği kilitlememesi için tüm düğüm çağrıları `context` tabanlı zaman aşımıyla sınırlandırılır.
 
-- **T1 — Yük dağılımı:** Beş düğüme 10.000 farklı kayıt
-  iki kopya olacak şekilde yüklendi. Tüm ADD istekleri OK
-  döndürdü. Toplam 20.000 kopya oluştu. Düğüm başına
-  beklenen kayıt sayısı 4.000 iken en büyük mutlak sapma
-  %4,20 olarak ölçüldü. Tüm düğümler izin verilen
-  ±%20 sınırında kaldı.
+### Hata ve düğüm kaybı davranışları
 
-- **T2 — Düğüm kaybı:** Bir düğüm kapatıldıktan sonra
-  10.000 GET ve 20 ASK sorgusu çalıştırıldı. Çökme testi
-  betiği başarılı sonuç verdi.
+Her kayıt `R=2` farklı düğümde tutulduğu için tek düğüm kaybında tüm kayıtlar erişilebilir kalır.
+
+| Durum | Yapılan |
+| :--- | :--- |
+| Yazma sırasında 1 düğüm başarısız | Kalan canlı düğümlerden yeni hedef seçilir, `R=2` tamamlanır |
+| Canlı düğümlerle `R` onay alınamaz | Katalog güncellenmez, `YETERSIZ_KOPYA` dönülür |
+| `GET` sırasında ilk kopya kapalı | Diğer canlı kopyaya yönlendirilir |
+| `ASK` sırasında aynı kayıt 2 düğümden döner | `id` bazlı tekilleştirme yapılır, tekrar elenir |
+
+**Sınır:** `ADD` tek düğüme yazılıp `YETERSIZ_KOPYA` döndüğünde kısmi yazılan düğüm için geri alma (rollback) yapılmaz; istemcinin başarısız isteği aynı `id` ve aynı metinle tekrarlayacağı (idempotent retry) varsayılır.
+
+### Yük dağılımı (T1) ve düğüm kaybı (T2)
+
+| Metrik | Ölçülen | Hedef / Sınır |
+| :--- | :---: | :---: |
+| Toplam kopya | 20.000 | 20.000 (`10.000 × R=2`) |
+| En yüklü / en az yüklü düğüm | 4.168 / 3.851 | 3.200 – 4.800 |
+| En büyük mutlak sapma | %4,20 | ±%20 |
+| T2 (1 düğüm kapalı: 10.000 `GET` + 20 `ASK`) | Geçti | Veri kaybı yok |
+
+<img width="1121" height="808" alt="Ekran görüntüsü 2027-01-02 110536" src="https://github.com/user-attachments/assets/ca5294ea-2c41-432c-ad82-93416539088a" />
+
 
 ## Üye 4 — Kalıcı katalog ve çökme testleri
 
