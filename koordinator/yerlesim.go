@@ -302,7 +302,7 @@ func (y *ShardYerlesim) Ekle(ctx context.Context, id uint64, metin string, v []b
 	y.beklemede[id] = true
 	y.mu.Unlock()
 
-	// Katalog yazıldıktan SONRA silinir; böylece VarMi ile beklemede arasında boşluk kalmaz.
+	// Katalog yazıldıktan sonra silinir; böylece VarMi ile beklemede arasında boşluk kalmaz.
 	defer func() {
 		y.mu.Lock()
 		delete(y.beklemede, id)
@@ -385,7 +385,7 @@ func (y *ShardYerlesim) Getir(ctx context.Context, id uint64) (string, error) {
 			oluler = append(oluler, d)
 		}
 	}
-	sirali = append(sirali, oluler...)
+	sirali = append(sirali, oluler)
 
 	for _, d := range sirali {
 		if ctx.Err() != nil {
